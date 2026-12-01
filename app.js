@@ -1,105 +1,72 @@
 (function () {
-  var RATE = 1.7;        // во сколько раз ускоряем исходные 30 fps
-  var FLY_MS = 1400;     // длительность пролёта
-  var GUARD_MS = 6000;   // крайняя страховка, если всё пошло не так
+  var template = document.getElementById('intro-emoji');
+  var player = template.content.firstElementChild.cloneNode(true);
+  var stage = document.getElementById('stage');
+  var page = document.querySelector('.page');
+  var skip = document.querySelector('.stage__skip');
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var revealed = false;
+  var guard;
+  var settleTimer;
+  page.inert = true;
 
-  var video = document.getElementById('lips');
-  var canvas = document.getElementById('lipsCanvas');
-  var ctx = canvas.getContext('2d', { alpha: false });
-
-  /* ── перерисовка кадров в холст ─────────────────────────────
-     нужна не для эффекта, а ради цвета: у <video> свой конвейер,
-     и запечённый фон уезжает от CSS-цвета на 1-2 единицы. */
-  function draw() {
-    if (video.readyState >= 2) ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  function settle() {
+    clearTimeout(settleTimer);
+    document.body.classList.add('is-settled');
+    if (player.pause) player.pause();
   }
-  if (video.requestVideoFrameCallback) {
-    var onFrame = function () { draw(); video.requestVideoFrameCallback(onFrame); };
-    video.requestVideoFrameCallback(onFrame);
-    video.addEventListener('loadeddata', draw);
-  } else {
-    (function pump() { draw(); requestAnimationFrame(pump); })();
-  }
-
-  /* ── пролёт ── */
-  var loaded = document.readyState === 'complete';
-  var wanted = false;
-  var done = false;
 
   function reveal() {
-    if (done) return;
-    if (!loaded) { wanted = true; return; }   // ждём, пока страница дозагрузится
-    done = true;
+    if (revealed) return;
+    revealed = true;
+    clearTimeout(guard);
+    document.removeEventListener('visibilitychange', start);
     document.body.classList.remove('is-loading');
     document.body.classList.add('is-ready');
-    setTimeout(function () {
-      document.body.classList.add('is-settled');
-      video.pause();                          // экран загрузки улетел, декодировать больше нечего
-    }, FLY_MS);
+    page.inert = false;
+    if (document.activeElement === skip) page.querySelector('a, button').focus({ preventScroll: true });
+    stage.inert = true;
+    stage.setAttribute('aria-hidden', 'true');
+    settleTimer = setTimeout(settle, 650);
   }
 
-  window.addEventListener('load', function () {
-    loaded = true;
-    if (wanted) reveal();
-  });
-
-  /* Кадры гоним сами перемоткой — на случай, когда автовоспроизведение
-     запрещено: энергосбережение, отключённый автоплей в настройках сайта,
-     отладочные панели. Политика автоплея перемотку не ограничивает, а seek
-     по уже загруженному файлу занимает доли миллисекунды. */
-  function spin() {
-    var t0 = performance.now();
-    (function step() {
-      if (done) return;
-      if (!isFinite(video.duration)) { requestAnimationFrame(step); return; }
-      var t = (performance.now() - t0) / 1000 * RATE;
-      if (t >= video.duration) { reveal(); return; }
-      video.currentTime = t;
-      requestAnimationFrame(step);
-    })();
+  function finishNow() {
+    reveal();
+    settle();
   }
-
-  function checkPlayback() {
-    if (done) return;
-    if (video.readyState < 2) { setTimeout(checkPlayback, 200); return; }  // ещё грузится
-    if (!video.paused && video.currentTime > 0.03) return;                 // играет само
-    video.pause();
-    spin();
-  }
-
-  var started = false;
 
   function start() {
-    if (started) return;
-    started = true;
-    // при перезагрузке браузер восстанавливает позицию видео с прошлого раза,
-    // и прикус «заканчивался» ещё до того, как начался
-    try { video.currentTime = 0; } catch (e) {}
-    video.playbackRate = RATE;
-    var play = video.play();
-    if (play && play.catch) play.catch(function () {});
-    video.addEventListener('ended', reveal);
-    setTimeout(checkPlayback, 420);
-    setTimeout(function () { loaded = true; reveal(); }, GUARD_MS);
+    if (revealed || document.hidden) return;
+    document.removeEventListener('visibilitychange', start);
+    guard = setTimeout(finishNow, 4500);
+    template.replaceWith(player);
   }
 
-  /* Пока вкладка не на экране, браузер глушит и автоплей, и
-     requestAnimationFrame. Если запуститься вслепую, вся загрузка отыграет
-     в фоне, и человек, вернувшись, увидит уже готовую страницу без анимации.
-     Поэтому ждём, когда на страницу действительно посмотрят. */
-  if (document.hidden) {
-    document.addEventListener('visibilitychange', function onShow() {
-      if (document.hidden) return;
-      document.removeEventListener('visibilitychange', onShow);
-      start();
-    });
-    // Если браузер почему-то так и не скажет, что страницу показали,
-    // стартуем сами: проиграть анимацию мимо зрителя не страшно,
-    // а вот навсегда застрять на экране загрузки — страшно.
-    setTimeout(start, 8000);
-  } else {
-    start();
-  }
+  player.addEventListener('ready', function () {
+    if (revealed) {
+      player.pause();
+      return;
+    }
+    clearTimeout(guard);
+    guard = setTimeout(finishNow, 4500);
+  });
+  player.addEventListener('loop', reveal);
+  player.addEventListener('complete', reveal);
+  player.addEventListener('error', finishNow);
+  document.getElementById('tgs-library').addEventListener('error', finishNow);
+  stage.addEventListener('transitionend', function (event) {
+    if (revealed && event.target === stage && event.propertyName === 'opacity') settle();
+  });
+  skip.addEventListener('click', finishNow);
+  reduced.addEventListener('change', function (event) {
+    if (event.matches) finishNow();
+  });
+  window.addEventListener('pageshow', function (event) {
+    if (event.persisted) finishNow();
+  });
+  if (reduced.matches) finishNow();
+  else if (document.hidden) document.addEventListener('visibilitychange', start);
+  else start();
 
   /* ═══ карточки ═══ */
   var opener = null;

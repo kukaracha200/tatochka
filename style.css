@@ -62,47 +62,51 @@ a{color:inherit;text-decoration:none;-webkit-user-select:none;user-select:none}
   100%{transform:translate3d(-1%,2%,0) scale(1.02)}
 }
 
-/* ═══════════════ пролёт ═══════════════
-   губы разгоняются на зрителя и растворяются, а из глубины,
-   из-за них, к нам вылетает страница. Общая точка схода — .scene. */
+/* ═══════════════ 2D-губы / вступление ═══════════════ */
 .scene{
   position:relative;z-index:1;
-  perspective:1100px;perspective-origin:50% 42%;
 }
 
 .stage{
-  position:absolute;top:0;left:0;right:0;height:100dvh;z-index:5;
+  position:fixed;inset:0;height:100dvh;z-index:5;
   background:var(--mint);overflow:hidden;
+  transition:opacity .36s ease-in-out .2s;
 }
 body.is-ready .stage{
-  animation:flyPast .85s cubic-bezier(.42,0,.66,.16) forwards;
+  opacity:0;pointer-events:none;
+}
+.stage__lockup{
+  position:absolute;left:50%;top:47%;
+  transform:translate(-50%,-50%);width:min(56vw,228px,52dvh);aspect-ratio:1;
   pointer-events:none;
 }
-@keyframes flyPast{
-  0%{opacity:1;transform:translateZ(0);filter:blur(0)}
-  50%{opacity:.85}
-  100%{opacity:0;transform:translateZ(760px);filter:blur(26px);visibility:hidden}
+.stage__lockup tgs-player{
+  display:block;width:100%;height:100%;
 }
-
-.stage__media{
-  position:absolute;left:50%;top:50%;
-  width:min(178vw,720px);aspect-ratio:16/9;
-  transform:translate(-50%,-58%);
+.stage__lockup,.stage__skip{
+  transition:opacity .2s ease-in;
 }
-.stage__media video,
-.stage__media canvas{position:absolute;inset:0;width:100%;height:100%}
+body.is-ready .stage__lockup,body.is-ready .stage__skip{
+  opacity:0;
+}
+.stage__skip{
+  position:absolute;bottom:calc(26px + env(safe-area-inset-bottom,0px));left:50%;
+  transform:translateX(-50%);border:1px solid rgba(12,61,66,.15);border-radius:99px;
+  background:rgba(255,255,255,.35);color:var(--sub);padding:11px 18px;min-height:44px;
+  font:500 12px/1.4 var(--sans);cursor:pointer;
+}
+.stage__skip span{margin-left:12px}
+.stage__skip:hover{background:rgba(255,255,255,.7)}
+.stage__skip:focus-visible{outline:2px solid var(--teal);outline-offset:4px}
 
 .page{opacity:0}
-body.is-ready .page{
-  animation:flyIn 1.05s cubic-bezier(.15,.82,.28,1) .26s both;
-}
-/* после пролёта снимаем трансформ совсем: он рвёт backdrop-filter у плиток */
-body.is-settled .page{animation:none;opacity:1;transform:none;filter:none}
+body.is-ready .page{opacity:1}
 body.is-settled .stage{display:none}
-@keyframes flyIn{
-  0%{opacity:0;transform:translateZ(-1050px);filter:blur(15px)}
-  38%{opacity:1}
-  100%{opacity:1;transform:translateZ(0);filter:blur(0)}
+
+@media (prefers-reduced-motion:reduce){
+  .caustics{animation:none}
+  .stage{display:none}
+  .page{opacity:1}
 }
 
 /* ═══════════════ фото ═══════════════
