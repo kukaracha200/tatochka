@@ -71,16 +71,14 @@
         <span class="tile__go"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-out"></use></svg></span>
       </a>
 
-      <!-- Пока заглушка вместо ссылки. Вернуть беседу — заменить кнопку
-           обратно на <a href="https://t.me/psikhushkaa" target="_blank"> -->
-      <button class="tile tile--chat" type="button" data-open="soon">
+      <a class="tile tile--chat" href="https://t.me/psikhushkaa" target="_blank" rel="noopener">
         <span class="tile__ic"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-tg"></use></svg></span>
         <span class="tile__body">
           <span class="tile__title">Болталка</span>
-          <span class="tile__sub">скоро откроется</span>
+          <span class="tile__sub">беседа в телеграме</span>
         </span>
-        <span class="tile__go"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-lock"></use></svg></span>
-      </button>
+        <span class="tile__go"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-out"></use></svg></span>
+      </a>
 
       <a class="tile tile--tt" href="https://www.tiktok.com/@tata_ruu" target="_blank" rel="noopener">
         <span class="tile__ic"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-tt"></use></svg></span>
@@ -141,23 +139,6 @@
   </div>
 </div>
 
-
-<!-- ── заглушка «Болталки» ── -->
-<div class="modal" id="soon" hidden>
-  <div class="modal__back" data-close></div>
-  <div class="modal__card modal__card--soon" role="dialog" aria-modal="true" aria-labelledby="soonTitle">
-    <button class="modal__x" type="button" data-close aria-label="Закрыть">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-x"></use></svg>
-    </button>
-
-    <span class="modal__ic"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-lock"></use></svg></span>
-    <h2 class="modal__title" id="soonTitle">Пока закрыто</h2>
-    <p class="modal__note">Правила чата ещё не придумали. А пока их нет,
-      там официально разрешено вообще всё — и это, если честно, слишком
-      опасно выпускать в люди.</p>
-    <button class="modal__ok" type="button" data-close>Ладно, подожду</button>
-  </div>
-</div>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
